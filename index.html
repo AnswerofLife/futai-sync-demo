@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>富泰四網站整合模擬器（示範）</title>
+<style>
+body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f3ec;color:#223;margin:0;padding:24px}
+.wrap{max-width:980px;margin:auto}h1{font-size:28px;margin:0 0 6px}.sub{color:#667;margin-bottom:20px}
+.card{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+label{display:block;margin:10px 0 4px;font-weight:600}input,textarea,select{width:100%;padding:10px;border:1px solid #ccd;border-radius:10px;box-sizing:border-box}
+.sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.site{border:2px solid #e3e6dd;border-radius:14px;padding:14px}.site.on{border-color:#2a9d8f;background:#eefaf7}
+.site b{display:block}.site span{color:#667;font-size:13px}.warn{color:#b45309;font-size:13px}
+button{background:#2a9d8f;color:#fff;border:0;padding:12px 22px;border-radius:12px;font-size:16px;cursor:pointer;margin-top:14px}
+table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}
+.bar{height:14px;background:#e8ece5;border-radius:8px;overflow:hidden}.fill{height:100%;background:#2a9d8f}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;background:#eef2ff;font-size:13px}
+.note{color:#778;font-size:13px}
+.adminbar{background:#17352f;color:#fff;border-radius:16px;padding:16px 20px;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.adminbar b{font-size:20px}.adminbar .url{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px;font-size:13px}
+.tourbtn{position:fixed;right:20px;bottom:20px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.tourbox{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:51;background:#17352f;color:#fff;border-radius:16px;padding:18px 20px;max-width:min(560px,92vw);box-shadow:0 12px 32px rgba(0,0,0,.3);display:none}
+.tourbox h3{margin:0 0 6px}.tourbox p{margin:0 0 12px;line-height:1.6}
+.tourbox button{margin:0 8px 0 0;padding:9px 16px;font-size:15px;background:#f2b544;color:#17352f;font-weight:700}
+.tourbox button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.highlight{outline:4px solid #f2b544!important;outline-offset:3px}
+</style></head><body><div class="wrap">
+<div class="adminbar"><div><b>🗞 富泰新聞網・記者後台</b><div style="opacity:.85;font-size:13px;margin-top:4px">同步功能嵌入正式站示範・資料為示範數據・按鈕可實際操作模擬</div></div><div class="url">🔒 richtimenews.com/admin</div></div>
+<h1>富泰四網站整合模擬器</h1>
+<div class="sub">一稿多投示範：寫一次，勾選站台，排程同步，總表追蹤，儀表板看成效。以下流量與狀態皆為示範數據。</div>
+
+<div class="card"><h2>範例：三篇新聞同步樣子</h2>
+<p class="note">以下三篇為示範新聞，邏輯是每一篇分別在四個新聞網的流量／點擊，不是發稿篇數。數字隨下方日曆起訖區間計算。點標題可載入編輯區再模擬發布。</p>
+<table><thead><tr><th>新聞</th><th>新聞大聯盟</th><th>科技新媒</th><th>富泰新聞網</th><th>智雲新傳媒</th><th>合計</th></tr></thead>
+<tbody id="matrix"></tbody></table></div>
+
+<div class="card"><h2>1. 寫稿（在富泰寫一次）</h2>
+<label>標題</label><input id="title" value="台股收盤重點與明日觀察">
+<label>分類</label><select id="cat"><option>財經</option><option>科技</option><option>社會</option><option>生活</option></select>
+<label>內文</label><textarea rows="4">示範內文：今日市場重點整理……</textarea>
+<label>署名</label><select><option>富泰編輯部</option><option>AI整合新聞</option></select>
+</div>
+
+<div class="card"><h2>2. 勾選同步站台與時間</h2>
+<p class="note">原先各站選項維持不變：每一站可個別勾選、選同步方式、設定指定日期與時間，各站可以不同時間。全選只是多加的按鈕，下方套用項目是方便一次設定全部。</p>
+<div class="sites" id="sites"></div>
+<button onclick="selectAll()">全選全部站台</button>
+<div style="margin-top:16px;border-top:1px solid #eee;padding-top:8px">
+<p class="note">全部站台一起設定（項目再放一次，套用到已勾選站台）：</p>
+<label>同步方式</label>
+<select id="allMode"><option value="now">盡快同步</option><option value="schedule">指定時間同步</option><option value="off">不同步</option></select>
+<div id="allWhen" style="display:none"><label>指定日期時間</label><input type="datetime-local" id="allDt"></div>
+<button onclick="applyAll()">套用到全部已勾選站台</button>
+</div>
+<button onclick="publish()">模擬發布</button>
+<p class="note">改稿與下架同步：已同步站台自動跟著更新；新聞大聯盟視介面做法可能例外，需原工程師開收稿介面或模擬後台送稿。</p>
+</div>
+
+<div class="card"><h2>3. 同步總表</h2><table><thead><tr><th>文章</th><th>站台</th><th>分類對照</th><th>狀態</th><th>流量</th><th>點擊次數</th><th>點擊率</th></tr></thead><tbody id="rows"><tr><td colspan="7">尚未發布，按上方「模擬發布」看效果</td></tr></tbody></table>
+<p class="note">流量與點擊次數為示範數據，正式版接各站 GA 後自動帶入。</p></div>
+
+<div class="card"><h2>4. 儀表板：各站流量與點擊（示範）</h2>
+<label>選日曆起訖看效益</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div><label>開始日期</label><input type="date" id="dateFrom"></div>
+<div><label>結束日期</label><input type="date" id="dateTo"></div>
+</div>
+<p id="rangeSummary" style="font-weight:600"></p>
+<div id="dash"></div>
+<p class="note">前提：各站 GA 是否已埋設需先確認，未埋站台先補埋設再進儀表板。</p></div>
+
+<div class="card"><h2>5. 整合前置卡點（工程師後續用技術克服）</h2>
+<p class="note">以下卡點都交工程師後續用技術克服，不用編輯人工處理：</p><ul>
+<li>新聞大聯盟 MAJOR NEWS（自製系統，沒 API、無 https）：工程師開收稿介面，或用模擬登入表單送稿技術克服，並補 https</li>
+<li>智雲新傳媒 yunnews.net（WordPress）：工程師修 500 問題、升級舊 PHP，讓同步介面穩定運作</li>
+<li>科技新媒 itech.tw（WordPress）：工程師關閉 debug.log 外洩，以 WordPress 介面同步</li>
+<li>每站專用發稿帳號、署名與同步稿發布方式：工程師在系統內設定好，編輯不用逐站登入</li>
+<li>各站分類對照：工程師做對照表與自動對應，同步不會跑錯分類</li>
+<li>改稿／下架同步、同步失敗重試與告警：工程師在同步系統內自動處理</li>
+</ul></div>
+
+<div class="card"><h2>6. 三種方案與預算（工程師 2026-12-22 報價）</h2><table>
+<tr><th>方案</th><th>範圍與前提</th><th>金額</th></tr>
+<tr><td>三站方法 A（建議先確認）</td><td>富泰寫一次同步 itech、yunnews、majornews；前提是 majornews 原站工程師做接收介面</td><td>60,000 含稅</td></tr>
+<tr><td>三站方法 B</td><td>同上三站，majornews 由工程師模擬登入表單送稿，不需原工程師配合</td><td>80,000 含稅</td></tr>
+<tr><td>先做兩站</td><td>先同步 itech＋yunnews，majornews 之後再接</td><td>50,000</td></tr>
+</table>
+<p>包含：同步狀態表、分類對應、署名連結。</p>
+<p class="warn">卡點：majornews 無 API、無 https；yunnews PHP 舊需修；itech debug.log 外洩需關。</p>
+<p class="note">建議順序：先確認 majornews 原工程師意願，願意配合選方法 A（省 20,000 且較穩定）；不配合就先做兩站，或評估方法 B。效益：一篇稿多站曝光，編輯不用重複貼，改稿一處全站更新，成效一張表看完。</p></div>
+</div>
+<button class="tourbtn" onclick="startTour()">▶ 帶我走一遍</button>
+<div class="tourbox" id="tourbox"><h3 id="tourTitle"></h3><p id="tourText"></p><button class="ghost" onclick="tourStep(-1)">上一步</button><button onclick="tourStep(1)" id="tourNext">下一步</button><button class="ghost" onclick="endTour()">關閉</button></div>
+<script>
+const SITES=[
+{name:"新聞大聯盟 MAJOR NEWS",domain:"majornews.com.tw",sys:"自製系統，沒 API",warn:"需原工程師開收稿介面",views:8200,ctr:3.1},
+{name:"科技新媒 TECH Media",domain:"itech.tw",sys:"WordPress",warn:"",views:5400,ctr:2.6},
+{name:"富泰新聞網",domain:"richtimenews.com",sys:"主站，寫稿入口",warn:"",views:6100,ctr:2.9},
+{name:"智雲新傳媒",domain:"yunnews.net",sys:"WordPress",warn:"目前 500 問題要先修",views:0,ctr:0}];
+const catMap={"財經":"財經／股市","科技":"科技／產業","社會":"社會／地方","生活":"生活／消費"};
+const box=document.getElementById('sites');
+SITES.forEach((s,i)=>{const d=document.createElement('div');d.className='site on';d.innerHTML=`<label style="margin:0"><input type="checkbox" class="pick" checked data-i="${i}" style="width:auto"> <b>${s.name}</b></label><span>${s.domain}・${s.sys}</span>${s.warn?`<div class="warn">⚠ ${s.warn}</div>`:''}<label>同步方式</label><select class="mode" data-i="${i}"><option value="now">盡快同步</option><option value="schedule">指定時間同步</option><option value="off">不同步</option></select><div class="when" style="display:none"><label>指定日期時間</label><input type="datetime-local" class="dt" data-i="${i}"></div>`;box.appendChild(d);});
+document.querySelectorAll('#sites .pick').forEach(c=>c.onchange=()=>c.closest('.site').classList.toggle('on',c.checked));
+document.querySelectorAll('#sites .mode').forEach(m=>m.onchange=()=>{m.closest('.site').querySelector('.when').style.display=m.value==='schedule'?'block':'none';});
+function selectAll(){document.querySelectorAll('#sites .pick').forEach(c=>{c.checked=true;c.closest('.site').classList.add('on');});}
+function applyAll(){const mode=document.getElementById('allMode').value,dt=document.getElementById('allDt').value;
+ document.querySelectorAll('#sites .pick').forEach(c=>{if(!c.checked)return;const card=c.closest('.site');card.querySelector('.mode').value=mode;card.querySelector('.when').style.display=mode==='schedule'?'block':'none';if(dt)card.querySelector('.dt').value=dt;});}
+document.addEventListener('change',e=>{if(e.target.id==='allMode')document.getElementById('allWhen').style.display=e.target.value==='schedule'?'block':'none';});
+function loadNews(t,c){document.getElementById('title').value=t;document.getElementById('cat').value=c;window.scrollTo({top:600,behavior:'smooth'});}
+function fmt(v){if(!v)return'未設定時間';const d=new Date(v);return d.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});}
+function publish(){
+ const t=document.getElementById('title').value||'（未命名）',cat=document.getElementById('cat').value;
+ const rows=document.getElementById('rows');rows.innerHTML='';
+ document.querySelectorAll('#sites .pick').forEach(c=>{const s=SITES[c.dataset.i],card=c.closest('.site'),mode=card.querySelector('.mode').value,dt=card.querySelector('.dt').value;const tr=document.createElement('tr');
+ let st=(!c.checked||mode==='off')?'不同步':(mode==='schedule'?('排程中：'+fmt(dt)):(s.domain==='yunnews.net'?'待修 500 後同步':(s.domain==='majornews.com.tw'?'待收稿介面確認':'已同步')));
+ const clicks=Math.round(s.views*s.ctr/100);
+ tr.innerHTML=`<td>${t}</td><td>${s.name}</td><td>${cat} → ${catMap[cat]}</td><td><span class="badge">${st}</span></td><td>${s.views.toLocaleString()}</td><td>${clicks.toLocaleString()}</td><td>${s.ctr}%</td>`;rows.appendChild(tr);});
+}
+function iso(d){return d.toISOString().slice(0,10);}
+(function(){const to=new Date(),from=new Date();from.setDate(from.getDate()-29);
+ document.getElementById('dateFrom').value=iso(from);
+ document.getElementById('dateTo').value=iso(to);})();
+const ARTICLES=[
+ {title:"台股收盤重點與明日觀察",cat:"財經",author:"富泰編輯部",daily:[800,500,1000,300]},
+ {title:"AI 工具進辦公室，中小企業先從客服開始",cat:"科技",author:"AI整合新聞",daily:[400,900,700,200]},
+ {title:"年節送禮怎麼挑，營養師提醒三件事",cat:"生活",author:"富泰編輯部",daily:[1100,650,1300,450]}];
+function vc(v,c){return `<div><span class="note">流量</span> ${v.toLocaleString()}</div><div><span class="note">點擊</span> ${c.toLocaleString()}</div>`;}
+function renderDash(){
+ let a=document.getElementById('dateFrom').value,b=document.getElementById('dateTo').value;
+ if(!a||!b)return;
+ if(a>b){[a,b]=[b,a];}
+ const days=Math.round((new Date(b)-new Date(a))/86400000)+1;
+ function dailyFactor(dateStr,si){let h=0;const str=dateStr+'-'+si;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))%997;const dow=new Date(dateStr).getDay();const weekend=(dow===0||dow===6)?0.82:1.08;return (0.72+(h%61)/100)*weekend;}
+ function allocNoise(dateStr,si){let h=7;const str='alloc-'+dateStr+'-'+si;for(let i=0;i<str.length;i++)h=(h*37+str.charCodeAt(i))%991;return 0.78+(h%48)/100;}
+ // 三篇 × 四站矩陣：每格 = 該篇在該站的區間流量／點擊
+ const siteTotals=SITES.map(()=>({v:0,c:0}));
+ const matrix=document.getElementById('matrix');matrix.innerHTML='';
+ ARTICLES.forEach((art,ai)=>{
+   let rowV=0,rowC=0,cells='';
+   SITES.forEach((site,si)=>{
+     let v=0;const d=new Date(a);
+     for(let k=0;k<days;k++){v+=art.daily[si]*dailyFactor(iso(d),ai*10+si)*allocNoise(iso(d),ai*10+si);d.setDate(d.getDate()+1);}
+     const clicks=Math.round(v*site.ctr/100);v=Math.round(v);
+     rowV+=v;rowC+=clicks;siteTotals[si].v+=v;siteTotals[si].c+=clicks;
+     cells+=`<td>${vc(v,clicks)}</td>`;
+   });
+   matrix.innerHTML+=`<tr><td><b style="cursor:pointer" onclick="loadNews('${art.title}','${art.cat}')">${art.title}</b><br><span class="note">${art.cat}・${art.author}</span></td>${cells}<td><b>${vc(rowV,rowC)}</b></td></tr>`;
+ });
+ const tv=siteTotals.reduce((x,y)=>x+y.v,0),tc=siteTotals.reduce((x,y)=>x+y.c,0);
+ matrix.innerHTML+=`<tr><td><b>四站合計</b></td>${siteTotals.map(x=>`<td><b>${vc(x.v,x.c)}</b></td>`).join('')}<td><b>${vc(tv,tc)}</b></td></tr>`;
+ const dash=document.getElementById('dash');dash.innerHTML='';
+ const max=Math.max(...siteTotals.map(x=>x.v),1);
+ SITES.forEach((site,si)=>{const x=siteTotals[si];dash.innerHTML+=`<p><b>${site.name}</b>　流量 ${x.v.toLocaleString()}（佔 ${tv?Math.round(x.v/tv*100):0}%）・點擊 ${x.c.toLocaleString()} 次・點擊率 ${site.ctr}%</p><div class="bar"><div class="fill" style="width:${x.v/max*100}%"></div></div>`;});
+ document.getElementById('rangeSummary').textContent=`區間 ${a} – ${b}（${days} 天）：三篇在四站總流量 ${tv.toLocaleString()}、總點擊 ${tc.toLocaleString()} 次，平均每天流量 ${Math.round(tv/days).toLocaleString()}、點擊 ${Math.round(tc/days).toLocaleString()} 次`;
+}
+document.getElementById('dateFrom').onchange=renderDash;
+document.getElementById('dateTo').onchange=renderDash;
+renderDash();
+const TOUR=[
+["先看成效","三篇範例新聞在四個站的流量與點擊，一張表看完。這是合夥人最想先知道的：同步出去到底有沒有人看。"],
+["在富泰寫一次","記者只在富泰後台寫稿，標題、分類、內文、署名一次填好，不用四個站各貼一次。"],
+["勾選同步站台","每一站可個別勾選、選盡快或指定時間，也可全選一次套用。改稿與下架自動跟著同步。"],
+["同步總表追蹤","發布後每一站的狀態、分類對照、流量、點擊與點擊率都在總表，失敗或待修一眼看到。"],
+["儀表板看區間效益","選日曆起訖，矩陣與各站佔比自動重算，用數字談效益，不用憑感覺。"],
+["卡點交工程師克服","majornews 沒 API、yunnews 500、itech debug.log 外洩，都列清楚交工程師用技術處理，編輯不用人工繞。"],
+["最後看方案與預算","方法 A 60,000、先兩站 50,000、方法 B 80,000。建議先確認 majornews 原工程師意願，再決定選哪個。"]];
+let tourIdx=0;
+function showTour(){const cards=document.querySelectorAll('.card');cards.forEach(c=>c.classList.remove('highlight'));const card=cards[tourIdx];if(card){card.classList.add('highlight');card.scrollIntoView({behavior:'smooth',block:'center'});}
+document.getElementById('tourTitle').textContent=(tourIdx+1)+' / '+TOUR.length+'　'+TOUR[tourIdx][0];
+document.getElementById('tourText').textContent=TOUR[tourIdx][1];
+document.getElementById('tourNext').textContent=tourIdx===TOUR.length-1?'完成':'下一步';}
+function startTour(){tourIdx=0;document.getElementById('tourbox').style.display='block';showTour();}
+function tourStep(d){tourIdx+=d;if(tourIdx<0)tourIdx=0;if(tourIdx>=TOUR.length){endTour();return;}showTour();}
+function endTour(){document.getElementById('tourbox').style.display='none';document.querySelectorAll('.card').forEach(c=>c.classList.remove('highlight'));window.scrollTo({top:0,behavior:'smooth'});}
+</script></body></html>
